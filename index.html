@@ -19,6 +19,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 :focus-visible { outline: 2px solid var(--rosin); outline-offset: 2px; border-radius: 6px; }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
 #stage:active { cursor: grabbing; }
+body.recording #stage, #film { object-fit: contain; } /* the 16:9 video frame keeps its shape in a window of any shape */
+#film { position: fixed; inset: 0; width: 100%; height: 100%; background: var(--bg); pointer-events: none; }
+body:not(.concert) #film { display: none; }
 body.handbow #stage { cursor: none; }
 .fade { transition: opacity .7s var(--ease), transform .7s var(--ease); }
 
@@ -86,7 +89,7 @@ body.concert .scrim { opacity: 0; }
 #title { position: fixed; left: 56px; bottom: 52px; opacity: 0; pointer-events: none; transition: opacity 1.2s var(--ease); text-shadow: 0 2px 24px var(--bg); }
 #title b { display: block; font: 400 clamp(38px, 4.6vw, 74px)/1.05 var(--serif); }
 #title span { font-size: clamp(14px, 1.25vw, 20px); color: var(--mute); }
-#exit { position: fixed; right: 24px; top: 18px; opacity: 0; pointer-events: none; }
+#exit { z-index: 1; position: fixed; right: 24px; top: 18px; opacity: 0; pointer-events: none; }
 body.concert header, body.concert #pieces, body.concert #physics, body.concert #hint { opacity: 0; pointer-events: none; }
 body.concert header *, body.concert #pieces * { pointer-events: none; }
 body.concert #dock { transform: translateY(102%); opacity: 0; pointer-events: none; }
@@ -1456,12 +1459,12 @@ let recorder = null, film = null, stream = null, ending = 0;
 function finishRecording() { if (recorder && recorder.state !== 'inactive') recorder.stop(); }
 $('#rec').onclick = async () => {
   if (recorder) return finishRecording();
-  await startAudio(); const b = $('#rec'); film = document.createElement('canvas'); film.width = 1920; film.height = 1080; film.g = film.getContext('2d', { alpha: false });
+  await startAudio(); const b = $('#rec'); film = document.createElement('canvas'); film.width = 1920; film.height = 1080; film.g = film.getContext('2d', { alpha: false }); film.id = 'film'; document.body.append(film); // the screen shows the same frame as the file
   const type = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.64002A,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t));
   stream = new MediaStreamAudioDestinationNode(ctx); node.connect(stream); const chunks = [], piece = selected;
   recorder = new MediaRecorder(new MediaStream([...film.captureStream(60).getVideoTracks(), ...stream.stream.getAudioTracks()]), { mimeType: type, videoBitsPerSecond: 18e6, audioBitsPerSecond: 256000 });
   recorder.ondataavailable = e => e.data.size && chunks.push(e.data);
-  recorder.onstop = () => { node.disconnect(stream); recorder = film = stream = null; document.body.classList.remove('recording'); b.textContent = 'Record video'; setConcert(false); save(new Blob(chunks, { type }), `cremona-${piece.id}.${type.includes('mp4') ? 'mp4' : 'webm'}`); };
+  recorder.onstop = () => { node.disconnect(stream); film.remove(); recorder = film = stream = null; document.body.classList.remove('recording'); b.textContent = 'Record video'; setConcert(false); save(new Blob(chunks, { type }), `cremona-${piece.id}.${type.includes('mp4') ? 'mp4' : 'webm'}`); };
   document.body.classList.add('recording'); b.textContent = 'Stop recording'; setConcert(true); layout(); recorder.start(1000); setTimeout(play, 700);
 };
 function drawFilm(t) {
