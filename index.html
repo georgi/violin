@@ -37,7 +37,9 @@ h1 { font: 400 27px/1 var(--serif); margin-right: auto; }
 
 .scrim { position: fixed; inset: 0; pointer-events: none; background: linear-gradient(90deg, oklch(.12 .012 50 / .86), transparent 25%, transparent 73%, oklch(.12 .012 50 / .86)), linear-gradient(oklch(.12 .012 50 / .7), transparent 13%); }
 body.concert .scrim { opacity: 0; }
-#pieces { position: fixed; left: 24px; top: 76px; width: 236px; }
+#pieces { position: fixed; left: 24px; top: 76px; bottom: calc(var(--dock, 226px) + 14px); width: 256px; display: flex; flex-direction: column; pointer-events: none; }
+#pieces > * { flex: none; pointer-events: auto; }
+#pieces > #list { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin-left: -10px; padding-left: 10px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; } /* the list scrolls, so the buttons below it always stay visible */
 #pieces h2 { font-size: 12px; font-weight: 600; color: var(--mute); margin: 0 0 4px; }
 #pieces ul { list-style: none; padding: 0; margin: 0 0 14px; }
 #pieces li button { display: flex; width: 100%; padding: 4px 10px; margin-left: -10px; border-radius: 7px; text-align: left; gap: 8px; align-items: baseline; transition: background .2s; }
@@ -48,7 +50,7 @@ body.concert .scrim { opacity: 0; }
 #pieces li [aria-pressed=true] b { color: var(--rosin); }
 #about { color: var(--mute); min-height: 38px; max-width: 30ch; }
 #transport { display: flex; gap: 7px; margin-top: 10px; }
-#human { margin-top: 7px; }
+#extra { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
 #bar { height: 2px; background: var(--line); margin-top: 12px; overflow: hidden; border-radius: 1px; }
 #bar i { display: block; height: 100%; background: var(--rosin); transform: scaleX(0); transform-origin: left; }
 
@@ -86,13 +88,16 @@ body.concert .scrim { opacity: 0; }
 #title span { font-size: clamp(14px, 1.25vw, 20px); color: var(--mute); }
 #exit { position: fixed; right: 24px; top: 18px; opacity: 0; pointer-events: none; }
 body.concert header, body.concert #pieces, body.concert #physics, body.concert #hint { opacity: 0; pointer-events: none; }
-body.concert header * { pointer-events: none; }
+body.concert header *, body.concert #pieces * { pointer-events: none; }
 body.concert #dock { transform: translateY(102%); opacity: 0; pointer-events: none; }
 body.concert #title { opacity: 1; }
 body.concert:hover #exit { opacity: .8; pointer-events: auto; }
 body.recording #rec { background: oklch(.55 .19 27); border-color: oklch(.55 .19 27); color: oklch(.97 .01 60); }
-@media (max-width: 1180px) { #physics { width: 210px; } #pieces { width: 200px; } #dock { grid-template-columns: 150px 1fr; } #row { gap: 12px; } #styles .seg button { padding: 5px 7px; } }
-@media (max-width: 900px) { #physics, #hint { display: none; } #knobs { grid-template-columns: repeat(5, 1fr); } #row { flex-wrap: wrap; } }
+@media (max-width: 1180px) { header { gap: 6px; } header .btn { padding: 7px 9px; } header .seg button { padding: 5px 7px; } #physics { width: 210px; } #pieces { width: 200px; } #dock { grid-template-columns: 150px 1fr; } #row { gap: 12px; } #styles .seg button { padding: 5px 7px; } }
+@media (max-width: 900px) { header { flex-wrap: wrap; } h1 { width: 100%; } #pieces { top: 104px; } #physics, #hint { display: none; } #knobs { grid-template-columns: repeat(5, 1fr); } #row { flex-wrap: wrap; } }
+@media (max-height: 860px) { #pieces li button { padding-block: 2px; } #pieces ul { margin-bottom: 8px; } }
+@media (max-height: 790px) { #physics figure:nth-of-type(3) { display: none; } }
+@media (max-height: 700px) { #physics figure:nth-of-type(4), #about { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fade, #title { transition: none; } }
 </style>
 </head>
@@ -106,14 +111,13 @@ body.recording #rec { background: oklch(.55 .19 27); border-color: oklch(.55 .19
   <button class="btn" id="hand" aria-pressed="false" title="Drag the bow across the strings with the mouse">Bow by hand</button>
   <button class="btn" id="midi" title="Connect a MIDI keyboard">MIDI</button>
   <button class="btn" id="concert" title="Hide the controls (H)">Concert view</button>
-  <button class="btn" id="rec" title="Play the selected piece and save a 1080p video">Record video</button>
   <button class="btn main" id="start">Start audio</button>
 </header>
 <nav id="pieces" class="fade" aria-label="Pieces">
   <div id="list"></div>
   <p id="about"></p>
   <div id="transport"><button class="btn main" id="play">Play</button><button class="btn" id="stop">Stop</button><button class="btn" id="wav">Export WAV</button></div>
-  <button class="btn" id="human" aria-pressed="true" title="Compare the same notes with and without the measured gestures of the player">Human player: on</button>
+  <div id="extra"><button class="btn" id="rec" title="Play the selected piece and save a 1080p video">Record video</button><button class="btn" id="human" aria-pressed="true" title="Compare the same notes with and without the measured gestures of the player">Human player: on</button></div>
   <div id="bar"><i></i></div>
 </nav>
 <aside id="physics" class="fade" aria-label="Live physics">
@@ -1471,7 +1475,7 @@ const smooth01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 let scale = 2, slowFrames = 0, guard = true, prev = performance.now();
 const pixelScale = () => Math.min(devicePixelRatio, scale, Math.sqrt(3.1e6 / (innerWidth * innerHeight)));
 function layout() {
-  const concert = document.body.classList.contains('concert'), w = innerWidth, h = innerHeight, dock = concert || film ? 0 : $('#dock').offsetHeight, free = h - dock;
+  const concert = document.body.classList.contains('concert'), w = innerWidth, h = innerHeight, dock = concert || film ? 0 : $('#dock').offsetHeight, free = h - dock; document.documentElement.style.setProperty('--dock', $('#dock').offsetHeight + 'px');
   Stage.frameTo(0, dock / h * .96 - (concert ? 0 : .02), concert ? .93 : Math.max(1, h / free * .80, 1.1 * (w < 1300 ? 1300 / w : 1)));
 }
 addEventListener('resize', layout); layout();
