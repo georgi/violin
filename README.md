@@ -22,3 +22,7 @@ To run it locally, serve the folder and open it: `python3 -m http.server`
 - The performance gestures (finger position, bow speed, contact point, bow force) were measured from a solo violin track of the [URMP data set](https://labsites.rochester.edu/air/projects/URMP.html), University of Rochester. The page contains control curves and no recorded audio.
 - The performance data of the Caprice (time, bow contact and bow level of each note, pitch curves of the long notes) were measured from take 10 of [Paganini, 24th Caprice](https://archive.org/details/Paganini_Caprice24), recorded in the Performance Lab, Queen Mary University of London, in 2014, and marked as public domain by the uploader. The page contains no audio of it. The notes were aligned to the score with GPT-6.3-Astra in Codex.
 - The notes of the Bach, Paganini and Vivaldi pieces were checked against editions of the [Mutopia Project](https://www.mutopiaproject.org/).
+
+## License
+
+Licensed under the [GNU Affero General Public License v3.0 (AGPL-3.0)](LICENSE).
